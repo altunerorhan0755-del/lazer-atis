@@ -5,17 +5,110 @@
 <meta name="theme-color" content="#0b0f17"></head>
 <body style="margin:0;background:#111;color:#eee;font:15px system-ui">
 <div id="boot" style="padding:12px">Yükleniyor…</div>
+<div id="giris" style="display:none;min-height:100vh;box-sizing:border-box;padding:60px 24px;background:radial-gradient(circle at 50% 0,#2a3322,#12160f 70%);text-align:center">
+ <img src="/icon-512.png" alt="" style="width:96px;height:96px;border-radius:22px;box-shadow:0 8px 30px rgba(0,0,0,.5)">
+ <h1 style="margin:16px 0 4px;font-size:28px;color:#ECE9DA">HİSAR MNA</h1>
+ <div style="color:#9AA38A;margin-bottom:28px">Devam etmek için şifreyi gir</div>
+ <form id="gf" style="max-width:340px;margin:0 auto">
+  <input id="gp" type="password" autocomplete="current-password" placeholder="Şifre" style="width:100%;box-sizing:border-box;padding:15px;border-radius:12px;border:1px solid #4A5540;background:#262D21;color:#ECE9DA;font-size:17px;text-align:center">
+  <button id="gb" type="submit" style="width:100%;margin-top:12px;padding:15px;border:0;border-radius:12px;background:#D9A441;color:#1a1a12;font-size:17px;font-weight:700">Giriş</button>
+  <div id="ge" style="color:#ff6b5f;min-height:22px;margin-top:12px"></div>
+ </form>
+ <div style="color:#6f7864;font-size:13px;margin-top:40px">Geliştirici: Orhan ALTUNER</div>
+</div>
 <script>
 const U="https://piwyqbqknzykwoujmoey.supabase.co",
 K="sb_publishable_y9NvJXOGbl2J_Ln-8WLLVw_MK84wAaR";
+const SHIM=function(){
+/*GENEL-SURUM: veriler yalnizca bu telefonda (IndexedDB) tutulur*/
+(function(){
+var REST="https://piwyqbqknzykwoujmoey.supabase.co/rest/v1/",
+    STO="https://piwyqbqknzykwoujmoey.supabase.co/storage/v1/object/",
+    PASS={app_code:1,app_assets:1},
+    DBN="hisar_genel2",orig=window.fetch.bind(window),dbp=null;
+function db(){if(dbp)return dbp;dbp=new Promise(function(ok,no){var r=indexedDB.open(DBN,1);
+ r.onupgradeneeded=function(){var d=r.result;if(!d.objectStoreNames.contains("rows"))d.createObjectStore("rows",{keyPath:"k"});if(!d.objectStoreNames.contains("files"))d.createObjectStore("files");};
+ r.onsuccess=function(){ok(r.result);};r.onerror=function(){no(r.error);};});return dbp;}
+function tx(store,mode,fn){return db().then(function(d){return new Promise(function(ok,no){var t=d.transaction(store,mode),s=t.objectStore(store),res=fn(s);t.oncomplete=function(){ok(res&&res.result!==undefined?res.result:res);};t.onerror=function(){no(t.error);};});});}
+function all(t){return tx("rows","readonly",function(s){return s.getAll(IDBKeyRange.bound(t+"|",t+"|\uffff"));}).then(function(a){return a.map(function(x){return x.v;});});}
+function put(t,rows){return tx("rows","readwrite",function(s){rows.forEach(function(r){s.put({k:t+"|"+r.id,v:r});});});}
+function del(t,rows){return tx("rows","readwrite",function(s){rows.forEach(function(r){s.delete(t+"|"+r.id);});});}
+function uid(){try{return crypto.randomUUID();}catch(e){return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c=="x"?r:(r&3|8)).toString(16);});}}
+function cmp(a,b){if(a==null&&b==null)return 0;var na=+a,nb=+b;if(a!==""&&b!==""&&!isNaN(na)&&!isNaN(nb)&&typeof a!=="boolean")return na<nb?-1:na>nb?1:0;a=String(a);b=String(b);return a<b?-1:a>b?1:0;}
+function parse(u){var q=u.indexOf("?"),path=q<0?u:u.slice(0,q),p=new URLSearchParams(q<0?"":u.slice(q+1)),f=[],o=null,lim=null,off=0;
+ p.forEach(function(v,k){if(k==="select")return;if(k==="order"){o=v;return;}if(k==="limit"){lim=+v;return;}if(k==="offset"){off=+v;return;}
+  var i=v.indexOf(".");f.push({c:k,op:v.slice(0,i),v:v.slice(i+1)});});return {t:path,f:f,o:o,lim:lim,off:off};}
+function match(r,f){return f.every(function(x){var a=r[x.c],v=x.v;
+ switch(x.op){case "eq":return a!=null&&String(a)===v;case "neq":return String(a)!==v;case "gt":return a!=null&&cmp(a,v)>0;case "gte":return a!=null&&cmp(a,v)>=0;
+ case "lt":return a!=null&&cmp(a,v)<0;case "lte":return a!=null&&cmp(a,v)<=0;case "is":return v==="null"?a==null:String(a)===v;
+ case "in":var l=v.replace(/^\(|\)$/g,"").split(",");return l.indexOf(String(a))>=0;default:return true;}});}
+function sortRows(rows,o){if(!o)return rows;var ks=o.split(",").map(function(s){var p=s.split(".");return {c:p[0],d:p.indexOf("desc")>0,nf:p.indexOf("nullsfirst")>0};});
+ return rows.sort(function(a,b){for(var i=0;i<ks.length;i++){var k=ks[i],x=a[k.c],y=b[k.c];if(x==null&&y==null)continue;if(x==null)return k.nf?-1:1;if(y==null)return k.nf?1:-1;var c=cmp(x,y);if(c)return k.d?-c:c;}return 0;});}
+function hdr(init,n){var h=(init&&init.headers)||{};if(h instanceof Headers)return h.get(n)||"";for(var k in h)if(k.toLowerCase()===n.toLowerCase())return h[k];return "";}
+function J(x,st){return new Response(JSON.stringify(x),{status:st||200,headers:{"Content-Type":"application/json"}});}
+function E(st){return new Response(null,{status:st});}
+async function rest(u,init){var m=((init&&init.method)||"GET").toUpperCase(),q=parse(u.slice(REST.length)),t=q.t;
+ var rows=await all(t),hit=rows.filter(function(r){return match(r,q.f);}),rep=/return=representation/.test(hdr(init,"Prefer")),single=/pgrst\.object/.test(hdr(init,"Accept"));
+ if(m==="GET"||m==="HEAD"){hit=sortRows(hit,q.o);if(q.off)hit=hit.slice(q.off);if(q.lim!=null)hit=hit.slice(0,q.lim);
+  if(single)return hit.length===1?J(hit[0]):J({message:"not single"},406);return J(hit);}
+ if(m==="POST"){var b=JSON.parse(init.body||"null"),arr=Array.isArray(b)?b:[b],now=new Date().toISOString();
+  arr=arr.map(function(r){r=Object.assign({},r);if(!r.id)r.id=uid();if(!r.created_at)r.created_at=now;return r;});
+  await put(t,arr);return rep?J(single?arr[0]:arr,201):E(201);}
+ if(m==="PATCH"){var p=JSON.parse(init.body||"{}"),out=hit.map(function(r){return Object.assign({},r,p);});
+  await put(t,out);return rep?J(out):E(204);}
+ if(m==="DELETE"){await del(t,hit);return rep?J(hit):E(204);}
+ return E(405);}
+async function sto(u,init){var m=((init&&init.method)||"GET").toUpperCase(),path=u.slice(STO.length).split("?")[0];
+ path=decodeURIComponent(path.replace(/^public\//,"").replace(/^videos\//,""));
+ if(m==="POST"||m==="PUT"){var b=init.body,blob=b instanceof Blob?b:new Blob([b],{type:hdr(init,"Content-Type")});await tx("files","readwrite",function(s){s.put(blob,path);});return J({Key:"videos/"+path});}
+ var f=await tx("files","readonly",function(s){return s.get(path);});return f?new Response(f,{status:200}):E(404);}
+window.fetch=function(input,init){var u=typeof input==="string"?input:(input&&input.url)||"";
+ if(u.indexOf(REST)===0){var tn=parse(u.slice(REST.length)).t;
+  if(tn.indexOf("rpc/")===0)return Promise.resolve(J({message:"genel sürümde kapalı"},404));
+  if(!PASS[tn])return rest(u,init).catch(function(e){console.error(e);return J({message:String(e)},500);});}
+ if(u.indexOf(STO)===0)return sto(u,init).catch(function(){return E(500);});
+ return orig(input,init);};
+/* video indirme linkleri: dosyayi telefondaki kayittan ac */
+document.addEventListener("click",function(ev){var a=ev.target&&ev.target.closest&&ev.target.closest("a");if(!a||!a.href||a.href.indexOf(STO)!==0)return;ev.preventDefault();
+ var dl=(new URL(a.href)).searchParams.get("download");sto(a.href,{method:"GET"}).then(function(r){if(!r.ok){alert("Video bu telefonda bulunamadı.");return;}return r.blob();}).then(function(b){if(!b)return;var x=URL.createObjectURL(b),l=document.createElement("a");l.href=x;if(dl)l.download=dl;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(x);l.remove();},60000);});},true);
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+})();
+
+};
+function uyarla(c){
+ [["location.href=\"https://github.com/altunerorhan0755-del/lazer-atis/releases/download/apk-latest/HisarMNA.apk\"","location.href=\"https://github.com/altunerorhan0755-del/lazer-atis/releases/download/apk-genel/HisarMNA-Genel.apk\""],
+  ["v2.src=pub(x.path);","(function(el,p){fetch(pub(p)).then(function(r){return r.ok?r.blob():null;}).then(function(b){if(b)el.src=URL.createObjectURL(b);});})(v2,x.path);"],
+  ["\"⬇ İndir (tarayıcıda açılır)\"","\"⬇ İndir\""]
+ ].forEach(function(r){c=c.split(r[0]).join(r[1]);});
+ return c;}
+async function kodAl(p){
+ const r=await fetch(U+"/rest/v1/rpc/genel_kod",{method:"POST",cache:"no-store",
+  headers:{apikey:K,Authorization:"Bearer "+K,"Content-Type":"application/json"},body:JSON.stringify({p:p})});
+ if(!r.ok)throw new Error("ag");
+ const j=await r.json();return j&&j.length?j[0]:null;}
+function calistir(c){
+ document.getElementById("boot")&&document.getElementById("boot").remove();
+ document.getElementById("giris").remove();
+ SHIM();new Function(uyarla(c))();}
+function girisGoster(msg){
+ document.getElementById("boot").style.display="none";
+ document.getElementById("giris").style.display="block";
+ document.getElementById("ge").textContent=msg||"";
+ setTimeout(function(){document.getElementById("gp").focus();},100);}
+document.getElementById("gf").onsubmit=async function(e){e.preventDefault();
+ const p=document.getElementById("gp").value.trim(),b=document.getElementById("gb"),er=document.getElementById("ge");
+ if(!p){er.textContent="Şifreyi gir.";return;}
+ b.disabled=true;b.textContent="Kontrol ediliyor…";er.textContent="";
+ try{const j=await kodAl(p);
+  if(!j){er.textContent="Şifre yanlış.";b.disabled=false;b.textContent="Giriş";return;}
+  localStorage.setItem("gpw",p);localStorage.setItem("code_genel",j.code);localStorage.setItem("ver",j.version);calistir(j.code);
+ }catch(x){er.textContent="Bağlantı kurulamadı. İnterneti kontrol et.";b.disabled=false;b.textContent="Giriş";}};
 (async()=>{
-let c=localStorage.getItem("code_genel");
-try{const r=await fetch(U+"/rest/v1/app_code?name=eq.genel&select=code,version",
-{headers:{apikey:K,Authorization:"Bearer "+K,Accept:"application/vnd.pgrst.object+json"},cache:"no-store"});
-if(r.ok){const j=await r.json();c=j.code;localStorage.setItem("code_genel",c);}}catch(e){}
-if(!c){document.getElementById("boot").textContent="Uygulama yüklenemedi. İnternet bağlantını kontrol et.";return;}
-document.getElementById("boot").remove();
-new Function(c)();
+ const p=localStorage.getItem("gpw"),c=localStorage.getItem("code_genel");
+ if(!p){girisGoster();return;}
+ try{const j=await kodAl(p);
+  if(!j){localStorage.removeItem("gpw");localStorage.removeItem("code_genel");girisGoster("Şifre değişmiş. Yeni şifreyi gir.");return;}
+  localStorage.setItem("code_genel",j.code);localStorage.setItem("ver",j.version);calistir(j.code);
+ }catch(x){ if(c)calistir(c); else girisGoster("Bağlantı kurulamadı. İnterneti kontrol et."); }
 })();
 </script></body></html>
-

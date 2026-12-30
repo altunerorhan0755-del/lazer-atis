@@ -37,9 +37,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .cal #end,.cal #bar{display:none}
 label{display:grid;gap:4px;font-size:15px}input[type=range]{width:100%;height:34px;accent-color:var(--clay);margin:0}
 #sn{width:min(100%,320px);border-radius:10px;display:block}
-@media(min-width:600px){#hlp{grid-template-columns:auto minmax(0,1fr);max-width:900px}#hlp h2,#hlp .row{grid-column:1/-1}#sn{width:200px}}
+@media(min-width:600px){#hlp{max-width:900px}#hlp:has(#sn:not([hidden])){grid-template-columns:auto minmax(0,1fr)}#hlp h2,#hlp .row{grid-column:1/-1}#sn{width:200px}}
 #msg{position:fixed;left:50%;top:10px;transform:translateX(-50%);background:#21170fe6;border-radius:10px;padding:10px 16px;max-width:92vw;text-align:center;z-index:5}
-@media(max-height:560px) and (min-width:600px){#cam{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#cam h2{grid-column:1/-1}#pv{grid-row:span 4;max-height:62vh}}
+@media(max-height:560px) and (min-width:600px){#cam:has(#pv:not([hidden])){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}#cam h2{grid-column:1/-1}#pv{grid-row:span 4;max-height:62vh}}
 </style></head><body>
 <div id="stage"><canvas id="cv" width="1600" height="900" aria-label="Atış poligonu"></canvas><div id="bar"></div><button id="end">Atışı bitir</button></div>
 <section class="sheet" id="menu"><h1>Atış poligonu</h1><p id="load">Poligon hazırlanıyor…</p>
@@ -50,12 +50,12 @@ label{display:grid;gap:4px;font-size:15px}input[type=range]{width:100%;height:34
 <button id="las">Lazerle atış (TV): bağla</button><div class="row"><button id="snd">Ses: açık</button><button id="full">Tam ekran</button></div>
 <p class="small">Dokunarak veya lazerle atabilirsin. Lazer için telefonu tripoda koy ve ekranını TV'ye yansıt. Geliştirici: Orhan ALTUNER</p></section>
 <section class="sheet" id="res" hidden><h2 id="rt">Sonuç</h2><div class="stats" id="st"></div><p id="tip"></p><div class="row"><button id="again">Tekrar at</button><button id="back">Bölümler</button></div></section>
-<section class="sheet" id="cam" hidden><h2>Kamerayı TV'ye çevir</h2><canvas id="pv" width="640" height="360"></canvas>
+<section class="sheet" id="cam" hidden><h2>Lazer ayarı</h2><canvas id="pv" width="640" height="360" hidden></canvas>
 <p id="ct">TV'nin dört köşesi de görüntüde olsun. Telefon tripodda sabit ve yan dursun.</p>
 <label id="zl" hidden>Yakınlaştırma<input type="range" id="zr"></label><label id="el" hidden>Kamera parlaklığı<input type="range" id="er"></label>
-<div class="row"><button id="go" style="background:var(--clay)">Ayarı başlat</button><button id="no">Vazgeç</button></div></section>
+<div class="row"><button id="go" style="background:var(--clay)">Ayarı başlat</button><button id="shw">Kamerayı göster</button><button id="no">Vazgeç</button></div></section>
 <section class="sheet" id="tst" hidden><h2>Lazer hazır</h2><p id="tt"></p><div class="row"><button id="ok" style="background:var(--clay)">Bölümlere geç</button><button id="zero">Sapmayı düzelt</button><button id="redo">Yeniden ayarla</button></div></section>
-<section class="sheet" id="hlp" hidden><h2>Lazer görülmedi</h2><canvas id="sn" width="320" height="180"></canvas><div><p>Resim, kameranın yakaladığı en güçlü değişim. Lazer noktası burada görünmüyorsa kamerayı ekrana yaklaştır, odayı karart veya ekran parlaklığını düşür. Atmaya devam edebilirsin.</p><p class="small" id="hi"></p></div><div class="row"><button id="sens" style="background:var(--clay)">Hassasiyeti artır</button><button id="redo2">Yeniden ayarla</button></div></section>
+<section class="sheet" id="hlp" hidden><h2>Lazer görülmedi</h2><canvas id="sn" width="320" height="180" hidden></canvas><div><p>Telefonu ekrana yaklaştır, odayı karart veya ekran parlaklığını düşür. Atmaya devam edebilirsin. “Resmi göster” kameranın yakaladığı en güçlü değişimi açar.</p><p class="small" id="hi"></p></div><div class="row"><button id="sens" style="background:var(--clay)">Hassasiyeti artır</button><button id="shs">Resmi göster</button><button id="redo2">Yeniden ayarla</button></div></section>
 <div id="msg" role="status" hidden></div><video id="vid" playsinline muted></video>
 <script>{
 const $=i=>document.getElementById(i),W=1600,H=900,HOR=430,F=2600,EYE=1.6;
@@ -322,19 +322,20 @@ function homog(src,dst){const A=[];src.forEach(([x,y],i)=>{const[u,v]=dst[i];A.p
  for(let i=0;i<8;i++){let p=i;for(let j=i;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;[A[i],A[p]]=[A[p],A[i]];if(Math.abs(A[i][i])<1e-9)return null;for(let j=0;j<8;j++)if(j!==i){const f=A[j][i]/A[i][i];for(let k=i;k<9;k++)A[j][k]-=f*A[i][k]}}
  return A.map((r,i)=>r[8]/r[i])}
 const proj=(h,x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
-async function openCam(){const ap=t=>$('ct').textContent=t;$('menu').hidden=$('tst').hidden=true;$('cam').hidden=false;$('go').disabled=true;ap('Kamera açılıyor…');
+async function openCam(auto){let ok=false;const ap=t=>$('ct').textContent=t;$('menu').hidden=$('tst').hidden=$('pv').hidden=true;$('shw').textContent='Kamerayı göster';$('cam').hidden=!!auto;if(auto)say('Kamera açılıyor…');$('go').disabled=true;ap('Kamera açılıyor…');
  try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw{name:'NotAllowedError'};
   if(!track||track.readyState!=='live'){const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}}});vid.srcObject=st;track=st.getVideoTracks()[0]}
   await vid.play();$('go').disabled=false;ap("TV'nin dört köşesi de görüntüde olsun. Telefon tripodda sabit ve yan dursun.");
   const cp=track.getCapabilities?track.getCapabilities():{},se=track.getSettings?track.getSettings():{};
   const sl=(l,r,key,def)=>{const a=cp[key];if(!a||!(a.max>a.min))return;$(l).hidden=false;const e=$(r);e.min=a.min;e.max=key==='zoom'?Math.min(a.max,8):a.max;e.step=a.step||.1;e.value=def;const go=()=>track.applyConstraints({advanced:[{[key]:+e.value}]}).catch(()=>{});e.oninput=go;go()};
-  sl('zl','zr','zoom',se.zoom||1);sl('el','er','exposureCompensation',Math.max(-1,cp.exposureCompensation?cp.exposureCompensation.min:0));
+  sl('zl','zr','zoom',se.zoom||1);sl('el','er','exposureCompensation',Math.max(-1,cp.exposureCompensation?cp.exposureCompensation.min:0));ok=true;
  }catch(e){ap(e&&e.name==='NotFoundError'?'Bu cihazda kamera bulunamadı.':"Kamera burada açılamadı. Chrome'da adres çubuğunun solundaki simgeden kamera iznini aç ve sayfayı yenile.")}
+ if(auto){if(ok){say('Telefona dokunma, ayar başlıyor…');for(let i=0;i<12&&(i<5||innerHeight>innerWidth);i++)await sleep(400);if(track)calibrate();return}say('');$('cam').hidden=false}
  const p=$('pv').getContext('2d');(function v(){if($('cam').hidden)return;if(vid.readyState>1){const k=Math.min(640/vid.videoWidth,360/vid.videoHeight),w=vid.videoWidth*k,h=vid.videoHeight*k;p.fillStyle='#000';p.fillRect(0,0,640,360);p.drawImage(vid,(640-w)/2,(360-h)/2,w,h)}requestAnimationFrame(v)})()}
 const shut=()=>{L.on=false;tv=false;cal=null;if(track)track.stop();track=null;if(wk){wk.terminate();wk=null}watchId++;if(wl)wl.release().catch(()=>{});wl=null;$('las').textContent='Lazerle atış (TV): bağla';say('');document.body.classList.remove('play','cal');fit()};
 function fail(t){cal=null;L.on=false;document.body.classList.remove('play','cal');fit();say('');openCam().then(()=>$('ct').textContent=t)}
 async function calibrate(){if(busy)return;busy=true;try{
- if(innerHeight>innerWidth){$('ct').textContent='Önce telefonu yan çevir (otomatik döndürme açık olsun), sonra yeniden başlat.';return}
+ if(innerHeight>innerWidth){say('');$('cam').hidden=false;$('go').disabled=false;$('ct').textContent='Önce telefonu yan çevir (otomatik döndürme açık olsun), sonra “Ayarı başlat”a bas.';return}
  audio();try{wl=await navigator.wakeLock.request('screen')}catch(e){}
  L.on=false;L.H=null;L.ox=L.oy=0;tv=true;$('cam').hidden=$('tst').hidden=true;document.body.classList.add('play','cal');fit();
  say('Köşeler bulunuyor, telefona ve TV’ye dokunma…');cal={k:'base'};await sleep(1300);const pt=[];
@@ -401,10 +402,11 @@ function laser(x,y,i){
  L.until=performance.now()+260;x+=L.ox;y+=L.oy;
  const e=document.elementFromPoint(VX+x*VS,VY+y*VS),bt=e&&e.closest&&e.closest('button');if(bt&&/^(m-|end|again|back|ok)/.test(bt.id)){L.hold();bt.click();return}
  if(mode)shootAt(x,y,3,L.T)}
-$('las').onclick=()=>{if(L.on){shut();return}audio();if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});openCam()};
+$('las').onclick=()=>{if(L.on){shut();return}audio();if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{});openCam(true)};
+$('shw').onclick=()=>{const h=$('pv').hidden=!$('pv').hidden;$('shw').textContent=h?'Kamerayı göster':'Kamerayı gizle'};$('shs').onclick=()=>{const h=$('sn').hidden=!$('sn').hidden;$('shs').textContent=h?'Resmi göster':'Resmi gizle'};
 $('go').onclick=calibrate;$('no').onclick=()=>{$('cam').hidden=true;$('menu').hidden=false;shut()};
 $('sens').onclick=()=>{L.thr=Math.max(10,L.thr*.7);L.best=0;detSet({top:0});L.hold(300);info()};
-$('redo').onclick=$('redo2').onclick=()=>{$('hlp').hidden=true;hid++;L.on=false;$('tst').hidden=true;cal=null;document.body.classList.remove('play','cal');fit();openCam()};
+$('redo').onclick=$('redo2').onclick=()=>{$('hlp').hidden=true;hid++;L.on=false;$('tst').hidden=true;cal=null;document.body.classList.remove('play','cal');fit();openCam(true)};
 $('zero').onclick=()=>{L.ox-=cal.d[0];L.oy-=cal.d[1];testText()};
 $('ok').onclick=()=>{cal=null;$('tst').hidden=true;$('menu').hidden=false;document.body.classList.remove('play','cal');fit();L.hold();SLOTS.forEach((S,i)=>{S.kind=SK()[i];S.on=true});$('las').textContent='Lazer bağlı: kapat'};
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&L.on){L.hold();vid.play().catch(()=>{});try{wl=await navigator.wakeLock.request('screen')}catch(e){}}});
